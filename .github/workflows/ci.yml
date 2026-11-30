@@ -27,6 +27,8 @@ jobs:
       - run: npm run typecheck
       - run: npm run arch:check
       - run: npm run arch:probe
+      - name: arch:probe left the checkout clean
+        run: test -z "$(git status --porcelain --untracked-files=all)" || { git status --porcelain --untracked-files=all; exit 1; }
 
   coderabbit-config:
     name: CodeRabbit config schema

@@ -1,15 +1,19 @@
-const nextAppConventions = [
-  "page", "layout", "loading", "error", "global-error", "not-found", "global-not-found",
-  "forbidden", "unauthorized", "template", "default", "route",
-  "icon", "apple-icon", "opengraph-image", "twitter-image", "robots", "sitemap", "manifest",
+const nextSegmentConventions = [
+  "page", "layout", "loading", "error", "not-found", "forbidden", "unauthorized", "template", "default", "route",
+  "icon", "apple-icon", "opengraph-image", "twitter-image",
 ].join("|");
 
-const nextRootConventions = ["proxy", "middleware", "instrumentation", "instrumentation-client", "mdx-components"].join("|");
+const nextAppRootConventions = ["global-error", "global-not-found", "robots", "sitemap", "manifest"].join("|");
+
+const nextSrcRootConventions = ["proxy", "middleware", "instrumentation", "instrumentation-client", "mdx-components"].join("|");
+
+const outsidePrivateFolders = "(?!_)(?!.*/_)";
 
 const nextEntryPoints = [
-  `^src/app/(${nextAppConventions})\\.[jt]sx?$`,
-  `^src/app/.+/(${nextAppConventions})\\.[jt]sx?$`,
-  `^src/(${nextRootConventions})\\.[jt]sx?$`,
+  `^src/app/(${nextSegmentConventions})\\.[jt]sx?$`,
+  `^src/app/${outsidePrivateFolders}.+/(${nextSegmentConventions})\\.[jt]sx?$`,
+  `^src/app/(${nextAppRootConventions})\\.[jt]sx?$`,
+  `^src/(${nextSrcRootConventions})\\.[jt]sx?$`,
   "^src/app/globals\\.css$",
 ];
 

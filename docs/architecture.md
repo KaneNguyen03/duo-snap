@@ -43,9 +43,9 @@ Solid arrows are runtime imports that exist today. Dotted arrows are allowed but
 | `src/server/api` | `src/server/db`, zod, tRPC server | app, components, trpc; `next`, `react`, `react-dom`; Node core modules | `server-not-to-ui`, `server-runtime-agnostic`, `server-no-node-core` |
 | `src/server/db` | drizzle-orm | `src/server/api` and above; `next`, `react`, `react-dom`; Node core modules | `db-is-a-leaf`, `server-not-to-ui`, `server-runtime-agnostic`, `server-no-node-core` |
 
-The config also rejects cycles (`no-circular`), orphans that Next.js does not load by file convention (`no-orphans`; the exempt conventions are listed in `nextAppConventions` and `nextRootConventions`), unresolvable imports (`not-to-unresolvable`), packages missing from `package.json` (`no-undeclared-packages`), and runtime imports of devDependencies from `src/` (`src-not-to-dev-deps`).
+The config also rejects cycles (`no-circular`), orphans that Next.js does not load by file convention (`no-orphans`; Next files are exempt only where Next loads them: `nextSegmentConventions` in any `src/app` segment outside `_private` folders, `nextAppRootConventions` at `src/app/`, `nextSrcRootConventions` at `src/`), unresolvable imports (`not-to-unresolvable`), packages missing from `package.json` (`no-undeclared-packages`), and runtime imports of devDependencies from `src/` (`src-not-to-dev-deps`).
 
-`npm run arch:probe` ([`scripts/arch-probe.mjs`](../scripts/arch-probe.mjs)) proves the gate: it adds one forbidden import or one Next convention file at a time, runs `arch:check`, checks that the expected rule fires or that the convention file passes, and restores the tree. CI runs it after `arch:check`. A new rule gets a probe.
+`npm run arch:probe` ([`scripts/arch-probe.mjs`](../scripts/arch-probe.mjs)) proves the gate: for each case it copies `src/`, `package.json`, `tsconfig.json` and `.dependency-cruiser.cjs` into a temporary directory, adds one forbidden import or one Next convention file there, runs `arch:check` in that copy, and checks that the expected rule fires or that the file passes. It never writes inside the repository, and it fails if `git status` changes while it runs. CI runs it after `arch:check` and then checks the checkout is clean. A new rule gets a probe.
 
 ## Side effects and I/O
 
