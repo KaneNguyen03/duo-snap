@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "arch:check": "depcruise src --config .dependency-cruiser.cjs --output-type err-long"
+    "arch:check": "depcruise src --config .dependency-cruiser.cjs --output-type err-long",
+    "arch:probe": "node scripts/arch-probe.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.103.2",

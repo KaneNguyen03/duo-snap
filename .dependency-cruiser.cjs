@@ -1,6 +1,15 @@
+const nextAppConventions = [
+  "page", "layout", "loading", "error", "global-error", "not-found", "global-not-found",
+  "forbidden", "unauthorized", "template", "default", "route",
+  "icon", "apple-icon", "opengraph-image", "twitter-image", "robots", "sitemap", "manifest",
+].join("|");
+
+const nextRootConventions = ["proxy", "middleware", "instrumentation", "instrumentation-client", "mdx-components"].join("|");
+
 const nextEntryPoints = [
-  "^src/app/(page|layout|loading|error|not-found|template|default|route)\\.tsx?$",
-  "^src/app/.+/(page|layout|loading|error|not-found|template|default|route)\\.tsx?$",
+  `^src/app/(${nextAppConventions})\\.[jt]sx?$`,
+  `^src/app/.+/(${nextAppConventions})\\.[jt]sx?$`,
+  `^src/(${nextRootConventions})\\.[jt]sx?$`,
   "^src/app/globals\\.css$",
 ];
 
@@ -78,6 +87,20 @@ module.exports = {
       to: { path: "^src/(app|components|trpc)/" },
     },
     {
+      name: "server-runtime-agnostic",
+      severity: "error",
+      comment: "src/server must run outside Next.js (target: a Worker, ADR 0007); it may not import next, react or react-dom.",
+      from: { path: "^src/server/" },
+      to: { path: "(^|/)node_modules/(next|react|react-dom)/" },
+    },
+    {
+      name: "server-no-node-core",
+      severity: "error",
+      comment: "src/server must run outside Node (target: a Worker, ADR 0007); Node core modules are not available there.",
+      from: { path: "^src/server/" },
+      to: { dependencyTypes: ["core"] },
+    },
+    {
       name: "db-is-a-leaf",
       severity: "error",
       comment: "src/server/db holds schema and data access only; it must not depend on the API layer.",
@@ -101,7 +124,7 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: "node_modules" },
-    exclude: { path: "^(\\.next|node_modules)/" },
+    exclude: { path: "^\\.next/" },
     tsPreCompilationDeps: true,
     tsConfig: { fileName: "tsconfig.json" },
     enhancedResolveOptions: {

@@ -104,14 +104,14 @@ reviews:
       instructions: |
         Layer: server API (tRPC routers, procedures, context). Runs only on the server; target is a Cloudflare Worker.
         May import: src/server/db, zod, tRPC server, other server/api modules.
-        Must not import: src/app, src/components, src/trpc, React, Next.js runtime APIs, or Node-only modules that a Worker cannot run.
+        Must not import: src/app, src/components, src/trpc, next, react, react-dom, or Node core modules (enforced by server-not-to-ui, server-runtime-agnostic, server-no-node-core).
         Every procedure validates input with zod. Flag publicProcedure on anything that reads or writes couple data once auth exists, module-level mutable state or `new Date()` evaluated at import time, hard-coded seed data, and responses typed with `as const` literals instead of a shared domain type.
 
     - path: "src/server/db/**"
       instructions: |
         Layer: data access (Drizzle schema, and queries when added). Leaf of the server graph.
         May import: drizzle-orm and its dialect packages only.
-        Must not import: src/server/api or anything above it.
+        Must not import: src/server/api or anything above it, next, react, react-dom, or Node core modules.
         Flag dialect-specific code that blocks the proposed move to Cloudflare D1 (SQLite) without an ADR, missing indexes on foreign keys used in timelines, and schema columns the API does not use yet (dead schema).
 
     - path: "docs/**"
@@ -122,11 +122,11 @@ reviews:
 
     - path: ".dependency-cruiser.cjs"
       instructions: |
-        The architecture gate. Flag any rule loosened, any path added to knownOrphanDebt or a pathNot, or severity lowered, unless docs/architecture.md and an ADR change in the same PR to justify it.
+        The architecture gate. Flag any rule loosened, any path added to knownOrphanDebt or a pathNot, node_modules added to options.exclude (it silences the package rules), or severity lowered, unless docs/architecture.md and an ADR change in the same PR to justify it. A new or changed rule needs a probe in scripts/arch-probe.mjs.
 
     - path: ".github/workflows/**"
       instructions: |
-        CI. Pin actions to a major version or SHA, keep permissions minimal (contents: read), never echo secrets. Flag removed or skipped jobs (lint, typecheck, arch:check, CodeRabbit config validation).
+        CI. Pin actions to a major version or SHA, keep permissions minimal (contents: read), never echo secrets. Flag removed or skipped jobs (lint, typecheck, arch:check, arch:probe, CodeRabbit config validation).
 
   tools:
     eslint:

@@ -21,7 +21,7 @@ There is no hooks layer and no `lib/` or services layer yet. Browser state and t
 
 ```mermaid
 flowchart TD
-  page["src/app/page.tsx, layout.tsx"] --> components["src/components"]
+  page["src/app/page.tsx"] --> components["src/components"]
   page --> trpcClient["src/trpc (client)"]
   apiRoute["src/app/api/trpc route"] --> serverApi["src/server/api"]
   components --> trpcClient
@@ -40,10 +40,12 @@ Solid arrows are runtime imports that exist today. Dotted arrows are allowed but
 | `src/app/api` | `src/server/api` | components, trpc, `src/server/db` | `api-routes-only-to-server-api` |
 | `src/components` | trpc, other components | `src/app`; `src/server` except `import type` | `components-not-to-app`, `client-not-to-server-runtime` |
 | `src/trpc` | `import type` from `src/server/api/root` | components, app; `src/server` at runtime | `trpc-client-not-to-components`, `client-not-to-server-runtime` |
-| `src/server/api` | `src/server/db`, zod, tRPC server | app, components, trpc | `server-not-to-ui` |
-| `src/server/db` | drizzle-orm | `src/server/api` and above | `db-is-a-leaf`, `server-not-to-ui` |
+| `src/server/api` | `src/server/db`, zod, tRPC server | app, components, trpc; `next`, `react`, `react-dom`; Node core modules | `server-not-to-ui`, `server-runtime-agnostic`, `server-no-node-core` |
+| `src/server/db` | drizzle-orm | `src/server/api` and above; `next`, `react`, `react-dom`; Node core modules | `db-is-a-leaf`, `server-not-to-ui`, `server-runtime-agnostic`, `server-no-node-core` |
 
-The config also rejects cycles (`no-circular`), orphans that Next.js does not load by file convention (`no-orphans`), unresolvable imports, packages missing from `package.json`, and runtime imports of devDependencies from `src/`.
+The config also rejects cycles (`no-circular`), orphans that Next.js does not load by file convention (`no-orphans`; the exempt conventions are listed in `nextAppConventions` and `nextRootConventions`), unresolvable imports (`not-to-unresolvable`), packages missing from `package.json` (`no-undeclared-packages`), and runtime imports of devDependencies from `src/` (`src-not-to-dev-deps`).
+
+`npm run arch:probe` ([`scripts/arch-probe.mjs`](../scripts/arch-probe.mjs)) proves the gate: it adds one forbidden import or one Next convention file at a time, runs `arch:check`, checks that the expected rule fires or that the convention file passes, and restores the tree. CI runs it after `arch:check`. A new rule gets a probe.
 
 ## Side effects and I/O
 
@@ -79,6 +81,8 @@ Each item is later work. None is fixed in the PR that added this page.
 | D12 | Google dependencies the owner wants gone: `next/font/google`, the Google Stitch MCP setup (with a `GOOGLE_API_KEY` and a personal Windows path). | [`src/app/layout.tsx:2`](../src/app/layout.tsx#L2), [`.vscode/mcp.json`](../.vscode/mcp.json), [`docs/stitch-mcp.md`](stitch-mcp.md), [`.env.example`](../.env.example) |
 | D13 | `eslint.config.mjs` pins `settings.react.version` because `eslint-plugin-react`'s version detection calls `context.getFilename`, which ESLint 10 removed. Drop the pin once the plugin supports ESLint 10. | [`eslint.config.mjs`](../eslint.config.mjs) |
 | D14 | PWA manifest lists only the 48x48 favicon, so the app cannot be installed with a proper icon. | [`src/app/manifest.webmanifest/route.ts:10`](../src/app/manifest.webmanifest/route.ts#L10) |
+| D15 | Unused font files from the Next.js starter: nothing references `GeistVF.woff` or `GeistMonoVF.woff`. | [`src/app/fonts/`](../src/app/fonts) |
+| D16 | Tailwind scans `./src/pages/**`, which does not exist. | [`tailwind.config.ts:5`](../tailwind.config.ts#L5) |
 
 ## Decisions
 

@@ -13,4 +13,4 @@ A single Next.js 16 App Router project holds the pages ([`src/app/`](../../src/a
 
 ## Consequences
 
-One build and one deploy. The API lives in the same process as page rendering, so moving it to a separate runtime (see [0007](0007-cloudflare-target.md)) depends on `src/server` staying free of UI and Next.js imports, which the `server-not-to-ui` rule enforces.
+One build and one deploy. The API lives in the same process as page rendering, so moving it to a separate runtime (see [0007](0007-cloudflare-target.md)) depends on `src/server` staying free of UI, Next.js, React and Node core imports, which the `server-not-to-ui`, `server-runtime-agnostic` and `server-no-node-core` rules enforce.
