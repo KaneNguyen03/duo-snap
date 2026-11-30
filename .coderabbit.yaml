@@ -1,0 +1,162 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: en-US
+tone_instructions: "Terse. Findings only, each with file, line, the concrete failure and the fix. No praise, no recap."
+early_access: false
+
+reviews:
+  profile: assertive
+  high_level_summary: false
+  high_level_summary_in_walkthrough: false
+  review_status: true
+  review_details: false
+  collapse_walkthrough: true
+  changed_files_summary: false
+  sequence_diagrams: false
+  estimate_code_review_effort: false
+  assess_linked_issues: true
+  related_issues: false
+  related_prs: false
+  suggested_labels: false
+  auto_apply_labels: false
+  suggested_reviewers: false
+  auto_assign_reviewers: false
+  in_progress_fortune: false
+  poem: false
+  fail_commit_status: false
+  abort_on_close: true
+
+  auto_review:
+    enabled: true
+    drafts: false
+    auto_incremental_review: true
+    base_branches:
+      - main
+    ignore_title_keywords:
+      - "[skip review]"
+
+  finishing_touches:
+    docstrings:
+      enabled: false
+    unit_tests:
+      enabled: false
+
+  path_filters:
+    - "!**/node_modules/**"
+    - "!**/.next/**"
+    - "!**/out/**"
+    - "!**/build/**"
+    - "!**/coverage/**"
+    - "!**/next-env.d.ts"
+    - "!**/*.tsbuildinfo"
+    - "!package-lock.json"
+    - "!**/*.lock"
+    - "!**/*.min.js"
+    - "!**/*.map"
+    - "!**/*.{png,jpg,jpeg,gif,webp,avif,ico,svg}"
+    - "!**/*.{woff,woff2,ttf,otf,eot}"
+    - "!**/*.{mp4,mov,webm,mp3,wav}"
+    - "!**/*.{zip,gz,tgz,pdf}"
+
+  path_instructions:
+    - path: "**/*"
+      instructions: |
+        Architecture is defined in docs/architecture.md and enforced by .dependency-cruiser.cjs (npm run arch:check). Read it before judging imports.
+
+        No-comments rule. Flag every code comment this PR adds, unless it is one of:
+        a licence header; a rule forced by a dependency, platform, vendor or protocol, with its link;
+        a lint suppression with a stated reason after `--`; a doc comment on a public API;
+        an issue or RFC link for a constraint the code cannot express.
+        Everything else (narration, banners, section dividers, commented-out code, "why I did this" essays, TODO/FIXME without an issue link) is a finding. Suggest how names, types or structure can carry the meaning instead.
+
+        Tech debt to flag everywhere: workarounds without a linked issue; duplicated logic or constants that already exist elsewhere; dead code and unused exports; swallowed errors (empty catch, catch that only logs, ignored promise rejections, `void` on a promise that can fail); magic numbers and string literals that encode policy; `any`, non-null `!` and `as` casts on untrusted data; new Google services or SDKs (the owner is moving off Google, see docs/adr/0007-cloudflare-target.md).
+
+        If a change moves a layer boundary, require docs/architecture.md and, for a decision, a new ADR in docs/adr/ in the same PR.
+
+    - path: "src/app/**"
+      instructions: |
+        Layer: routes (Next.js App Router pages, layouts, route handlers, metadata routes).
+        May import: src/components, src/trpc (client provider). Only src/app/api/** may import src/server/api.
+        Must not import: src/server from pages or layouts; src/server/db from anywhere in src/app.
+        Pages stay thin: compose components, no data shaping or business rules. Route handlers are adapters that mount src/server/api and add no logic.
+        Debt here: hard-coded copy or colours duplicated with manifest/layout metadata, Google-hosted fonts or assets, logic that belongs in src/server.
+
+    - path: "src/app/api/**"
+      instructions: |
+        Layer: HTTP adapter for tRPC. Must only wire fetchRequestHandler to appRouter and createTRPCContext.
+        Must not import src/components, src/trpc or src/server/db. Flag any validation, auth or data access added here; it belongs in a procedure or context.
+
+    - path: "src/components/**"
+      instructions: |
+        Layer: client UI ("use client"). Ships to the browser.
+        May import: src/trpc (the `api` hooks), npm UI packages, other components.
+        Must not import: src/server at runtime (type-only imports are the only exception), src/app.
+        Side effects allowed only in event handlers and effects; flag new direct localStorage, fetch or clipboard calls that bypass tRPC without a reason.
+        Debt here: components over ~150 lines mixing state, I/O and markup; hard-coded seed/demo data or URLs; inline hex colours repeated instead of Tailwind theme tokens; setState-in-effect; JSON.parse of storage without validation; unhandled mutateAsync rejections; `<img>` where next/image or a loader is expected.
+
+    - path: "src/trpc/**"
+      instructions: |
+        Layer: client tRPC plumbing (React Query provider, typed `api` client).
+        May import: tRPC and React Query packages, and `import type` from src/server/api/root.
+        Must not import: src/server at runtime, src/components, src/app.
+        Flag any runtime value import from src/server; it would bundle server code into the browser.
+
+    - path: "src/server/api/**"
+      instructions: |
+        Layer: server API (tRPC routers, procedures, context). Runs only on the server; target is a Cloudflare Worker.
+        May import: src/server/db, zod, tRPC server, other server/api modules.
+        Must not import: src/app, src/components, src/trpc, next, react, react-dom, or Node core modules (enforced by server-not-to-ui, server-runtime-agnostic, server-no-node-core).
+        Every procedure validates input with zod. Flag publicProcedure on anything that reads or writes couple data once auth exists, module-level mutable state or `new Date()` evaluated at import time, hard-coded seed data, and responses typed with `as const` literals instead of a shared domain type.
+
+    - path: "src/server/db/**"
+      instructions: |
+        Layer: data access (Drizzle schema, and queries when added). Leaf of the server graph.
+        May import: drizzle-orm and its dialect packages only.
+        Must not import: src/server/api or anything above it, next, react, react-dom, or Node core modules.
+        Flag dialect-specific code that blocks the proposed move to Cloudflare D1 (SQLite) without an ADR, missing indexes on foreign keys used in timelines, and schema columns the API does not use yet (dead schema).
+
+    - path: "docs/**"
+      instructions: |
+        Architecture docs and ADRs. Check that claims match the code (paths exist, import rules match .dependency-cruiser.cjs).
+        ADRs are append-only: a changed decision gets a new ADR that supersedes the old one, never an edit to an accepted ADR's decision.
+        Inferred decisions must say "inferred from the code".
+
+    - path: ".dependency-cruiser.cjs"
+      instructions: |
+        The architecture gate. Flag any rule loosened, any path added to knownOrphanDebt or a pathNot, node_modules added to options.exclude (it silences the package rules), or severity lowered, unless docs/architecture.md and an ADR change in the same PR to justify it. A new or changed rule needs a probe in scripts/arch-probe.mjs.
+
+    - path: ".github/workflows/**"
+      instructions: |
+        CI. Pin actions to a major version or SHA, keep permissions minimal (contents: read), never echo secrets. Flag removed or skipped jobs (lint, typecheck, arch:check, arch:probe, CodeRabbit config validation).
+
+  tools:
+    eslint:
+      enabled: true
+    markdownlint:
+      enabled: true
+    actionlint:
+      enabled: true
+    yamllint:
+      enabled: true
+    gitleaks:
+      enabled: true
+    github-checks:
+      enabled: true
+    languagetool:
+      enabled: false
+    biome:
+      enabled: false
+    oxc:
+      enabled: false
+
+chat:
+  auto_reply: true
+  art: false
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "CLAUDE.md"
+      - "AGENTS.md"
+      - "docs/architecture.md"
+      - "docs/adr/*.md"

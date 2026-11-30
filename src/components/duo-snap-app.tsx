@@ -15,12 +15,13 @@ export function DuoSnapApp() {
   const [caption, setCaption] = useState("");
   const [mood, setMood] = useState("💛");
   const [copied, setCopied] = useState(false);
+  const [hydratedSeed, setHydratedSeed] = useState<typeof seed.data>();
 
-  useEffect(() => {
-    if (!seed.data) return;
+  if (seed.data && seed.data !== hydratedSeed) {
+    setHydratedSeed(seed.data);
     const saved = window.localStorage.getItem(LOCAL_KEY);
     setSnaps(saved ? JSON.parse(saved) as Snap[] : seed.data.snaps);
-  }, [seed.data]);
+  }
 
   useEffect(() => {
     if (snaps.length) window.localStorage.setItem(LOCAL_KEY, JSON.stringify(snaps));

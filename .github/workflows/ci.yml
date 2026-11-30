@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: lint, typecheck, arch:check, arch:probe
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run arch:check
+      - run: npm run arch:probe
+      - name: arch:probe left the checkout clean
+        run: test -z "$(git status --porcelain --untracked-files=all)" || { git status --porcelain --untracked-files=all; exit 1; }
+
+  coderabbit-config:
+    name: CodeRabbit config schema
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: curl -fsSL https://coderabbit.ai/integrations/schema.v2.json -o "$RUNNER_TEMP/coderabbit-schema.json"
+      - run: npx -y ajv-cli@5.0.0 validate --spec=draft2020 --strict=false -s "$RUNNER_TEMP/coderabbit-schema.json" -d .coderabbit.yaml

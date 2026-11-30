@@ -6,8 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
-    "typecheck": "tsc --noEmit"
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "arch:check": "depcruise src --config .dependency-cruiser.cjs --output-type err-long",
+    "arch:probe": "node scripts/arch-probe.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.103.2",
@@ -26,6 +28,7 @@
     "@types/node": "^20",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "dependency-cruiser": "^17.4.3",
     "eslint": "^10.11.0",
     "eslint-config-next": "^16.3.6",
     "postcss": "^8",
