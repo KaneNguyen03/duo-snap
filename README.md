@@ -34,6 +34,10 @@ Open http://localhost:3000.
 
 The current MVP stores new snaps in browser localStorage so the UI can be tested immediately. To make it real for two phones, connect the Drizzle schema in src/server/db/schema.ts to a hosted Postgres database and store uploaded images in Supabase Storage, Vercel Blob, or S3.
 
-## Stitch MCP
+## Docs
 
-See docs/stitch-mcp.md.
+- [Architecture](docs/architecture.md): layers, allowed imports, side effects, known debts
+- [Architecture decision records](docs/adr/README.md)
+- [Stitch MCP setup](docs/stitch-mcp.md)
+
+`npm run arch:check` enforces the architecture with dependency-cruiser.
